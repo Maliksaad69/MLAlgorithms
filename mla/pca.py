@@ -43,16 +43,21 @@ class PCA(BaseEstimator):
 
         if self.solver == "svd":
             _, s, Vh = svd(X, full_matrices=True)
+            eigenvalues = s**2
         elif self.solver == "eigen":
-            s, Vh = np.linalg.eig(np.cov(X.T))
-            Vh = Vh.T
+            eigenvalues, eigenvectors = np.linalg.eigh(np.cov(X.T))
+            indices = np.argsort(eigenvalues)[::-1]
+            eigenvalues = eigenvalues[indices]
+            Vh = eigenvectors[:, indices].T
+           
 
-        s_squared = s**2
-        variance_ratio = s_squared / s_squared.sum()
+        variance_ratio = eigenvalues / eigenvalues.sum()
         logging.info(
             "Explained variance ratio: %s" % (variance_ratio[0 : self.n_components])
         )
         self.components = Vh[0 : self.n_components]
+        self.explained_variance_ = eigenvalues[:self.n_components]
+        self.explained_variance_ratio_ = variance_ratio[:self.n_components]
 
     def transform(self, X):
         X = X.copy()
